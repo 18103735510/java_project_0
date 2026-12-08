@@ -30,6 +30,10 @@ public final class Router {
         add("POST", pattern, handler);
     }
 
+    public void put(String pattern, Handler handler) {
+        add("PUT", pattern, handler);
+    }
+
     private void add(String method, String pattern, Handler handler) {
         routes.add(new Route(method, segments(pattern), handler));
     }

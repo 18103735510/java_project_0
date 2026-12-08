@@ -7,7 +7,7 @@
 <body>
 <h1>统计结果</h1>
 <p>
-<a href="/">返回首页</a>　
+<a id="back" href="/admin.html">返回管理后台</a>　
 <a id="format-text" href="#">纯文本</a>　
 <a id="format-json" href="#">JSON</a>　
 <a id="format-csv" href="#">CSV</a>　
@@ -28,11 +28,19 @@ document.getElementById('refresh').href = `?id=${questionnaireId}&format=${forma
 
 (async function () {
   if (!questionnaireId) {
-    outputEl.textContent = '缺少问卷编号，请从首页进入。';
+    outputEl.textContent = '缺少问卷编号，请从管理后台进入。';
     return;
   }
   try {
-    const response = await fetch(`/api/questionnaires/${encodeURIComponent(questionnaireId)}/statistics?format=${format}`);
+    const sessionResponse = await fetch('/api/admin/session', { credentials: 'same-origin' });
+    const session = await sessionResponse.json();
+    if (!session.ok || !session.data.authenticated) {
+      outputEl.textContent = '统计结果仅管理员可见。\n\n请先打开 /admin.html 登录，再回到本页查看。';
+      return;
+    }
+    const response = await fetch(`/api/admin/questionnaires/${encodeURIComponent(questionnaireId)}/statistics?format=${format}`, {
+      credentials: 'same-origin'
+    });
     outputEl.textContent = await response.text();
   } catch (error) {
     outputEl.textContent = '加载失败：' + error.message;

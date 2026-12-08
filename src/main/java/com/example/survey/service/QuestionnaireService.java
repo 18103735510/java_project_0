@@ -13,7 +13,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** 问卷应用服务：创建、查询、发布、结束，以及题目定义的合法性校验。 */
+/**
+ * 问卷应用服务：创建、查询、修改、发布、结束，以及题目定义的合法性校验。
+ * 权限判断不在这里做 —— 这一层只负责"能不能改"，由 api 层的 AdminGuard 负责"谁能改"。
+ */
 public final class QuestionnaireService {
 
     private final QuestionnaireRepository repository;
@@ -22,31 +25,56 @@ public final class QuestionnaireService {
         this.repository = repository;
     }
 
+    /* ------------------------------------------------------------------ 查询 */
+
+    /** 后台用：全部问卷（含草稿、已结束）。 */
     public List<Questionnaire> list() {
         return repository.findAll();
     }
 
+    /** 客户端用：只暴露正在收集中的问卷。 */
+    public List<Questionnaire> listPublished() {
+        return repository.findAll().stream()
+                .filter(questionnaire -> questionnaire.getStatus() == Status.PUBLISHED)
+                .toList();
+    }
+
+    /** 后台用：任意状态都能查。 */
     public Questionnaire get(long id) {
         return repository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("问卷不存在：" + id));
     }
 
+    /** 客户端用：草稿和已结束的问卷对外一律当作不存在。 */
+    public Questionnaire getPublished(long id) {
+        Questionnaire questionnaire = repository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("问卷不存在或尚未发布：" + id));
+        if (questionnaire.getStatus() != Status.PUBLISHED) {
+            throw ApiException.notFound("问卷不存在或尚未发布：" + id);
+        }
+        return questionnaire;
+    }
+
+    /* ------------------------------------------------------------------ 写操作 */
+
     public Questionnaire create(String title, List<Question> questions) {
-        String safeTitle = title == null ? "" : title.trim();
-        if (safeTitle.isEmpty()) {
-            throw ApiException.badRequest("问卷标题不能为空");
-        }
-        if (safeTitle.length() > 100) {
-            throw ApiException.badRequest("问卷标题不能超过 100 个字符");
-        }
-        if (questions == null || questions.isEmpty()) {
-            throw ApiException.badRequest("问卷至少需要一道题目");
-        }
-        validateQuestions(questions);
+        String safeTitle = requireTitle(title);
+        requireQuestions(questions);
 
         Questionnaire questionnaire = new Questionnaire(
                 Ids.nextQuestionnaireId(), safeTitle, Instant.now(), Status.DRAFT, questions);
         return repository.save(questionnaire);
+    }
+
+    /** 修改问卷：只有草稿状态可以改，避免影响已经产生的答卷。 */
+    public Questionnaire update(long id, String title, List<Question> questions) {
+        Questionnaire existing = get(id);
+        if (existing.getStatus() != Status.DRAFT) {
+            throw ApiException.conflict("只有草稿状态的问卷可以修改，当前状态：" + existing.getStatus().label());
+        }
+        String safeTitle = requireTitle(title);
+        requireQuestions(questions);
+        return repository.save(existing.withDefinition(safeTitle, questions));
     }
 
     public Questionnaire publish(long id) {
@@ -65,6 +93,26 @@ public final class QuestionnaireService {
         }
         questionnaire.markClosed();
         return repository.save(questionnaire);
+    }
+
+    /* ------------------------------------------------------------------ 校验 */
+
+    private static String requireTitle(String title) {
+        String safeTitle = title == null ? "" : title.trim();
+        if (safeTitle.isEmpty()) {
+            throw ApiException.badRequest("问卷标题不能为空");
+        }
+        if (safeTitle.length() > 100) {
+            throw ApiException.badRequest("问卷标题不能超过 100 个字符");
+        }
+        return safeTitle;
+    }
+
+    private static void requireQuestions(List<Question> questions) {
+        if (questions == null || questions.isEmpty()) {
+            throw ApiException.badRequest("问卷至少需要一道题目");
+        }
+        validateQuestions(questions);
     }
 
     private static void validateQuestions(List<Question> questions) {

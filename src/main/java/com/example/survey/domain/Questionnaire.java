@@ -59,4 +59,9 @@ public final class Questionnaire {
         }
         return null;
     }
+
+    /** 生成一份「同样的 id 和创建时间、但标题与题目被替换」的副本（只用于草稿编辑）。 */
+    public Questionnaire withDefinition(String newTitle, List<Question> newQuestions) {
+        return new Questionnaire(id, newTitle, createdAt, status, newQuestions);
+    }
 }

@@ -1,13 +1,14 @@
 package com.example.survey;
 
+import com.example.survey.api.AdminController;
 import com.example.survey.api.QuestionnaireController;
-import com.example.survey.api.StatisticsController;
 import com.example.survey.api.SubmissionController;
 import com.example.survey.common.ApiException;
 import com.example.survey.repository.InMemoryQuestionnaireRepository;
 import com.example.survey.repository.InMemorySubmissionRepository;
 import com.example.survey.repository.QuestionnaireRepository;
 import com.example.survey.repository.SubmissionRepository;
+import com.example.survey.service.AdminAuthService;
 import com.example.survey.service.QuestionnaireService;
 import com.example.survey.service.StatisticsService;
 import com.example.survey.service.SubmissionService;
@@ -20,6 +21,7 @@ import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.BindException;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -34,10 +36,15 @@ import java.util.concurrent.Executors;
 /**
  * 应用入口：手工装配依赖 -> 注册路由 -> 起 JDK 自带 HttpServer。
  * 不依赖 Spring / Tomcat，一个 main 方法拉起来就能跑。
+ *
+ * <p>管理员账号默认 admin / 123456，可以用 --admin-user / --admin-pass 或环境变量
+ * SURVEY_ADMIN_USER / SURVEY_ADMIN_PASS 覆盖（环境变量优先，避免密码出现在 ps 里）。</p>
  */
 public final class App {
 
     private static final java.nio.charset.Charset UTF_8 = StandardCharsets.UTF_8;
+    private static final String DEFAULT_ADMIN_USER = "admin";
+    private static final String DEFAULT_ADMIN_PASS = "123456";
 
     private App() {
     }
@@ -47,6 +54,12 @@ public final class App {
         int port = Integer.parseInt(options.getOrDefault("port", "8080"));
         Path webRoot = Paths.get(options.getOrDefault("web", "web"));
 
+        String adminUser = firstNonBlank(System.getenv("SURVEY_ADMIN_USER"),
+                options.get("admin-user"), DEFAULT_ADMIN_USER);
+        boolean customPassword = System.getenv("SURVEY_ADMIN_PASS") != null || options.get("admin-pass") != null;
+        String adminPass = firstNonBlank(System.getenv("SURVEY_ADMIN_PASS"),
+                options.get("admin-pass"), DEFAULT_ADMIN_PASS);
+
         // ---------------- 依赖装配（纯手工，无框架） ----------------
         QuestionnaireRepository questionnaireRepository = new InMemoryQuestionnaireRepository();
         SubmissionRepository submissionRepository = new InMemorySubmissionRepository();
@@ -54,25 +67,37 @@ public final class App {
         QuestionnaireService questionnaireService = new QuestionnaireService(questionnaireRepository);
         SubmissionService submissionService = new SubmissionService(questionnaireRepository, submissionRepository);
         StatisticsService statisticsService = new StatisticsService(questionnaireRepository, submissionRepository);
+        AdminAuthService adminAuthService = new AdminAuthService(adminUser, adminPass);
 
         DemoData.seed(questionnaireService, submissionService);
 
         Router router = new Router();
+        router.get("/api/health", request -> HttpResult.data(Map.of(
+                "service", "survey", "apiVersion", 2, "adminApi", true)));
         new QuestionnaireController(questionnaireService).register(router);
         new SubmissionController(submissionService).register(router);
-        new StatisticsController(statisticsService).register(router);
+        new AdminController(questionnaireService, statisticsService, adminAuthService).register(router);
 
         StaticFiles staticFiles = new StaticFiles(webRoot);
 
         // ---------------- 启动 HTTP 服务 ----------------
-        HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
+        HttpServer server;
+        try {
+            server = HttpServer.create(new InetSocketAddress(port), 0);
+        } catch (BindException e) {
+            System.err.println("Port " + port + " is already in use. Stop the previous server first; "
+                    + "new HTML files do not reload Java routes in an existing process.");
+            throw e;
+        }
         server.createContext("/", exchange -> handle(exchange, router, staticFiles));
         server.setExecutor(Executors.newFixedThreadPool(8));
         server.start();
 
         System.out.println("==================================================");
         System.out.println(" 问卷调查统计系统（纯 Java 后端）已启动");
-        System.out.println(" 地址：" + "http://127.0.0.1:" + port);
+        System.out.println(" 客户端：http://127.0.0.1:" + port + "/");
+        System.out.println(" 管理端：http://127.0.0.1:" + port + "/admin.html");
+        System.out.println(" 管理员：" + adminUser + (customPassword ? "（自定义密码）" : "（默认密码，请尽快修改）"));
         System.out.println(" 前端目录：" + staticFiles.root());
         System.out.println(" 提示：Ctrl + C 结束进程");
         System.out.println("==================================================");
@@ -92,7 +117,8 @@ public final class App {
         try {
             String body = new String(exchange.getRequestBody().readAllBytes(), UTF_8);
             Map<String, String> query = parseQuery(exchange.getRequestURI().getRawQuery());
-            Request request = new Request(method, path, query, Map.of(), body);
+            Map<String, String> cookies = parseCookies(exchange.getRequestHeaders().getFirst("Cookie"));
+            Request request = new Request(method, path, query, Map.of(), cookies, body);
 
             Optional<HttpResult> routed = router.dispatch(request);
             if (routed.isPresent()) {
@@ -119,6 +145,9 @@ public final class App {
         byte[] body = result.body() == null ? new byte[0] : result.body();
         exchange.getResponseHeaders().set("Content-Type", result.contentType());
         exchange.getResponseHeaders().set("Cache-Control", "no-store");
+        for (Map.Entry<String, String> header : result.headers().entrySet()) {
+            exchange.getResponseHeaders().add(header.getKey(), header.getValue());
+        }
         if (body.length == 0) {
             exchange.sendResponseHeaders(result.status(), -1);
             exchange.close();
@@ -131,6 +160,15 @@ public final class App {
     }
 
     /* ------------------------------------------------------------------ 工具 */
+
+    private static String firstNonBlank(String... values) {
+        for (String value : values) {
+            if (value != null && !value.isBlank()) {
+                return value.trim();
+            }
+        }
+        return "";
+    }
 
     private static Map<String, String> parseArgs(String[] args) {
         Map<String, String> options = new HashMap<>();
@@ -166,5 +204,24 @@ public final class App {
             query.put(URLDecoder.decode(key, UTF_8), URLDecoder.decode(value, UTF_8));
         }
         return query;
+    }
+
+    private static Map<String, String> parseCookies(String header) {
+        Map<String, String> cookies = new HashMap<>();
+        if (header == null || header.isBlank()) {
+            return cookies;
+        }
+        for (String part : header.split(";")) {
+            String item = part.trim();
+            if (item.isEmpty()) {
+                continue;
+            }
+            int split = item.indexOf('=');
+            if (split <= 0) {
+                continue;
+            }
+            cookies.put(item.substring(0, split).trim(), item.substring(split + 1).trim());
+        }
+        return cookies;
     }
 }
