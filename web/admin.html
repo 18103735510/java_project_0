@@ -2,54 +2,94 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>问卷管理后台</title>
+<link rel="stylesheet" href="/shell.css">
+
 </head>
 <body>
-<h1>问卷管理后台</h1>
-
-<div id="login-view">
-  <p>请先登录管理员账号（默认 admin / 123456）。</p>
-  <form id="login-form">
-    <p>用户名：<input id="username" value="admin" size="24" autocomplete="username"></p>
-    <p>密码：<input id="password" type="password" size="24" autocomplete="current-password" placeholder="默认密码 123456"></p>
-    <p><button type="submit" id="login-button" disabled>登录</button></p>
-  </form>
-  <p id="login-message"></p>
-  <p><a href="/">返回问卷客户端</a></p>
+<input type="checkbox" id="side-toggle" class="side-toggle">
+<div class="app">
+  <aside class="side">
+    <header class="side-head">
+      <span class="brand-mark">问</span>
+      <span class="brand-text"><b>SURVEY</b><span>问卷 · 纸面版</span></span>
+    </header>
+    <div class="side-body">
+      <p class="side-label">题目类型</p>
+      <ul class="tree">
+        <li class="newtype"><a href="/fill.html#q1"><span class="br">├─</span><span class="num">1</span><span class="tp">打分</span><span class="nm">整体表现</span></a></li>
+        <li class="newtype"><a href="/fill.html#q2"><span class="br">├─</span><span class="num">2</span><span class="tp">单选</span><span class="nm">使用时段</span></a></li>
+        <li class="newtype"><a href="/fill.html#q3"><span class="br">├─</span><span class="num">3</span><span class="tp">多选</span><span class="nm">使用功能</span></a></li>
+        <li class="newtype"><a href="/fill.html#q4"><span class="br">├─</span><span class="num">4</span><span class="tp">单选</span><span class="nm">推荐意愿</span></a></li>
+        <li class="newtype"><a href="/fill.html#q5"><span class="br">├─</span><span class="num">5</span><span class="tp">填空</span><span class="nm">改进建议</span></a></li>
+        <li class="newtype"><a href="/fill.html#q6"><span class="br">├─</span><span class="num">6</span><span class="tp">打分</span><span class="nm">易用性</span></a></li>
+        <li class="newtype"><a href="/fill.html#q7"><span class="br">├─</span><span class="num">7</span><span class="tp">单选</span><span class="nm">岗位角色</span></a></li>
+        <li class="newtype"><a href="/fill.html#q8"><span class="br">├─</span><span class="num">8</span><span class="tp">多选</span><span class="nm">新功能</span></a></li>
+        <li class="newtype"><a href="/fill.html#q9"><span class="br">├─</span><span class="num">9</span><span class="tp">打分</span><span class="nm">响应速度</span></a></li>
+        <li class="newtype"><a href="/fill.html#q10"><span class="br">└─</span><span class="num">10</span><span class="tp">填空</span><span class="nm">其他建议</span></a></li>
+      </ul>
+      <ul class="tree tree-end">
+        <li><a href="/fill.html#done"><span class="br">└─</span><span class="num">END</span><span class="nm">完成</span></a></li>
+      </ul>
+    </div>
+  </aside>
+  <div class="rail">
+    <label class="rail-btn" for="side-toggle" title="展开 / 收起侧边栏" aria-label="展开或收起侧边栏">≡</label>
+  </div>
+  <main class="stage">
+    <header class="masthead"><h1>问卷管理后台</h1></header>
+    <div class="desk">
+      <div class="paper" id="paper">
+        <div class="page flow">
+          <div id="login-view">
+            <p>请先登录管理员账号（默认 admin / 123456）。</p>
+            <form id="login-form">
+              <p>用户名：<input id="username" value="admin" size="24" autocomplete="username"></p>
+              <p>密码：<input id="password" type="password" size="24" autocomplete="current-password" placeholder="默认密码 123456"></p>
+              <p><button type="submit" id="login-button" disabled>登录</button></p>
+            </form>
+            <p id="login-message"></p>
+            <p><a href="/">返回问卷客户端</a></p>
+          </div>
+          
+          <div id="admin-view" hidden>
+            <p>当前管理员：<strong id="who"></strong>　
+               <button id="logout" type="button">退出登录</button>　
+               <a href="/" target="_blank">打开客户端</a></p>
+            <hr>
+          
+            <h2 id="form-title">新建问卷</h2>
+            <form id="save-form">
+              <p>问卷标题：<input id="title" size="60" value="团队协作满意度调查"></p>
+              <p>题目定义（JSON 数组，一个对象一道题）：</p>
+              <p><textarea id="questions" rows="18" cols="100"></textarea></p>
+              <p><button type="submit" id="save-button">创建问卷</button>　
+                 <button type="button" id="cancel-edit" hidden>取消编辑</button></p>
+            </form>
+          
+            <hr>
+            <h2>问卷列表</h2>
+            <p id="message"></p>
+            <ul id="list">
+              <li>加载中……</li>
+            </ul>
+          
+            <hr>
+            <h2>题型说明</h2>
+            <ul>
+              <li>SCALE：打分题，必须给 min / max。示例：{"type":"SCALE","title":"整体满意度","min":1,"max":5}</li>
+              <li>SINGLE：单选题，必须给 options（key + label）。</li>
+              <li>MULTI：多选题，必须给 options（key + label）。</li>
+              <li>TEXT：填空题，不需要 options。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <aside class="notes" aria-label="标注信息"></aside>
 </div>
-
-<div id="admin-view" hidden>
-  <p>当前管理员：<strong id="who"></strong>　
-     <button id="logout" type="button">退出登录</button>　
-     <a href="/" target="_blank">打开客户端</a></p>
-  <hr>
-
-  <h2 id="form-title">新建问卷</h2>
-  <form id="save-form">
-    <p>问卷标题：<input id="title" size="60" value="团队协作满意度调查"></p>
-    <p>题目定义（JSON 数组，一个对象一道题）：</p>
-    <p><textarea id="questions" rows="18" cols="100"></textarea></p>
-    <p><button type="submit" id="save-button">创建问卷</button>　
-       <button type="button" id="cancel-edit" hidden>取消编辑</button></p>
-  </form>
-
-  <hr>
-  <h2>问卷列表</h2>
-  <p id="message"></p>
-  <ul id="list">
-    <li>加载中……</li>
-  </ul>
-
-  <hr>
-  <h2>题型说明</h2>
-  <ul>
-    <li>SCALE：打分题，必须给 min / max。示例：{"type":"SCALE","title":"整体满意度","min":1,"max":5}</li>
-    <li>SINGLE：单选题，必须给 options（key + label）。</li>
-    <li>MULTI：多选题，必须给 options（key + label）。</li>
-    <li>TEXT：填空题，不需要 options。</li>
-  </ul>
-</div>
-
 <script>
 const TEMPLATE = [
   {"type": "SCALE", "title": "整体满意度（1-5 分）", "min": 1, "max": 5},
@@ -168,7 +208,8 @@ async function startEdit(id) {
     questionsEl.value = JSON.stringify(questionnaire.questions.map(specFromQuestion), null, 2);
     saveButton.textContent = '保存修改';
     cancelButton.hidden = false;
-    window.scrollTo(0, 0);
+    const paper = document.getElementById('paper');
+    if (paper) { paper.scrollTop = 0; }
   } catch (error) {
     messageEl.textContent = '加载问卷失败：' + error.message;
   }
@@ -309,6 +350,41 @@ document.getElementById('logout').addEventListener('click', async () => {
     showLogin();
     loginMessage.textContent = '无法连接服务：' + error.message;
   }
+})();
+</script>
+<script>
+(function () {
+  /* 目录项：单击切题，双击才进入编辑；回车提交，Esc 还原 */
+  var items = document.querySelectorAll(".side .nm");
+  Array.prototype.forEach.call(items, function (el) {
+    var original = el.textContent;
+    el.setAttribute("title", "双击可修改文字");
+    el.addEventListener("dblclick", function (event) {
+      event.preventDefault();
+      el.setAttribute("contenteditable", "true");
+      el.focus();
+      var range = document.createRange();
+      range.selectNodeContents(el);
+      var selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+    el.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") { event.preventDefault(); el.blur(); }
+      else if (event.key === "Escape") { el.textContent = original; el.blur(); }
+    });
+    el.addEventListener("blur", function () {
+      el.removeAttribute("contenteditable");
+      original = el.textContent;
+    });
+  });
+  var links = document.querySelectorAll(".side a");
+  Array.prototype.forEach.call(links, function (link) {
+    link.addEventListener("click", function (event) {
+      var editing = event.target.closest ? event.target.closest("[contenteditable=\"true\"]") : null;
+      if (editing) { event.preventDefault(); }
+    });
+  });
 })();
 </script>
 </body>

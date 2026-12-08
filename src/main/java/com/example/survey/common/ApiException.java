@@ -29,4 +29,8 @@ public final class ApiException extends RuntimeException {
     public static ApiException conflict(String message) {
         return new ApiException(409, message);
     }
+
+    public static ApiException of(int status, String message) {
+        return new ApiException(status, message);
+    }
 }

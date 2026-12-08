@@ -4,397 +4,455 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>产品体验调查 · 答题</title>
+<link rel="stylesheet" href="/shell.css">
 <style>
-  :root{
-    --ink:#0b0b0b;
-    --paper:#ffffff;
-    --rule:#ecd87a;
-    --rule-strong:#e6cc4f;
-    --row:58px;
-    --rail:25%;
-    --hand:"Kaiti SC","STKaiti","KaiTi","楷体","DFKai-SB",serif;
-    --serif:"Songti SC","STSong","Source Han Serif SC","Noto Serif SC","SimSun","宋体",serif;
-  }
-  *{box-sizing:border-box;}
-  html,body{height:100%;}
-  body{
-    margin:0;min-width:1080px;height:100vh;overflow:hidden;
-    background:var(--paper);color:var(--ink);
-    font-family:var(--serif);
-    -webkit-font-smoothing:antialiased;
-  }
-
-  .rail-toggle{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
-  .app{position:relative;display:flex;height:100vh;}
-
-  /* ---------------- 左侧目录 ---------------- */
-  .rail{
-    position:relative;flex:0 0 var(--rail);width:var(--rail);
-    display:flex;flex-direction:column;overflow:hidden;
-    border-right:1px solid var(--ink);background:var(--paper);
-    transition:flex-basis .16s ease,width .16s ease;
-  }
-  .rail-toggle:checked ~ .app .rail{flex-basis:0;width:0;border-right:0;}
-
-  .brand{height:96px;flex:0 0 96px;display:flex;align-items:center;gap:1.1ch;padding:0 2.4ch;border-bottom:1px solid var(--ink);}
-  .brand-mark{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--ink);font-family:var(--hand);font-size:20px;font-weight:700;}
-  .brand-text{display:flex;flex-direction:column;line-height:1.2;}
-  .brand-text b{font-size:13px;letter-spacing:.34em;font-weight:700;}
-  .brand-text span{font-size:10px;letter-spacing:.2em;color:rgba(0,0,0,.45);}
-
-  .tree-wrap{flex:1;overflow-y:auto;padding:2.6ch 2.2ch 4ch;}
-  .tree-title{margin:0 0 1.6ch;font-size:10px;letter-spacing:.3em;color:rgba(0,0,0,.45);}
-  .tree{list-style:none;margin:0;padding:0;font-family:var(--hand);font-size:17px;}
-  .tree li{display:flex;}
-  .tree a{
-    display:flex;align-items:baseline;gap:.85ch;width:100%;
-    padding:.5ch .6ch;color:var(--ink);text-decoration:none;border:1px solid transparent;
-  }
-  .tree a:hover{border-color:var(--ink);}
-  .tree a:focus-visible{outline:2px solid var(--rule-strong);outline-offset:1px;}
-  .tree .br{font-family:Consolas,monospace;font-size:13px;color:rgba(0,0,0,.5);}
-  .tree .num{font-size:12px;color:rgba(0,0,0,.5);font-variant-numeric:tabular-nums;}
-  .tree .tp{font-size:12px;color:rgba(0,0,0,.55);}
-  .tree .nm{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
-
-  body:not(:has(.sheet:target)) .tree a[href="#q1"],
-  body:has(#q1:target) .tree a[href="#q1"],
-  body:has(#q2:target) .tree a[href="#q2"],
-  body:has(#q3:target) .tree a[href="#q3"],
-  body:has(#q4:target) .tree a[href="#q4"],
-  body:has(#q5:target) .tree a[href="#q5"],
-  body:has(#q6:target) .tree a[href="#q6"],
-  body:has(#q7:target) .tree a[href="#q7"],
-  body:has(#q8:target) .tree a[href="#q8"],
-  body:has(#q9:target) .tree a[href="#q9"],
-  body:has(#q10:target) .tree a[href="#q10"]{background:var(--rule);}
-
-  .rail-foot{flex:0 0 auto;padding:1.3ch 2.2ch;border-top:1px solid var(--ink);font-size:10px;letter-spacing:.16em;color:rgba(0,0,0,.45);}
-
-  .rail-handle{
-    position:absolute;left:var(--rail);top:112px;transform:translateX(-50%);
-    width:30px;height:30px;display:grid;place-items:center;
-    border:1px solid var(--ink);background:var(--paper);color:var(--ink);
-    font-size:14px;line-height:1;cursor:pointer;z-index:20;user-select:none;
-  }
-  .rail-toggle:checked ~ .app .rail-handle{left:16px;transform:none;}
-  .rail-toggle:focus-visible ~ .app .rail-handle{outline:2px solid var(--rule-strong);outline-offset:2px;}
-
-  /* ---------------- 右侧主区 ---------------- */
-  .stage{flex:1;min-width:0;display:flex;flex-direction:column;}
-  .masthead{position:relative;height:96px;flex:0 0 96px;display:grid;place-items:center;border-bottom:1px solid var(--ink);}
-  .masthead h1{margin:0;font-size:28px;font-weight:700;letter-spacing:.3em;text-indent:.3em;}
-  .masthead .meta{position:absolute;right:2.4ch;top:50%;transform:translateY(-50%);font-size:10px;letter-spacing:.06em;color:rgba(0,0,0,.4);}
-
-  .sheets{flex:1;overflow-y:auto;padding:3vh 0 8vh;scroll-behavior:smooth;}
-  .sheet{display:none;max-width:1080px;margin:0 auto;padding:0 4ch;}
-  .sheet:target{display:block;}
-  #q1{display:block;}
-  body:has(.sheet:target:not(#q1)) #q1{display:none;}
-
-  .q-head{display:flex;align-items:baseline;gap:1.4ch;padding:2.2ch 0 0;font-size:11px;letter-spacing:.24em;color:rgba(0,0,0,.5);}
-  .q-no{font-size:13px;font-weight:700;letter-spacing:.16em;color:var(--ink);}
-  .q-type{border-bottom:1px solid var(--rule-strong);padding-bottom:1px;}
-
-  .line{
-    display:flex;align-items:flex-end;gap:1ch;
-    min-height:var(--row);padding-bottom:4px;
-    border-bottom:1px solid var(--rule);
-    font-family:var(--hand);font-size:24px;line-height:1.3;
-  }
-  .line.blank{min-height:var(--row);}
-  .line.q-title{font-size:31px;font-weight:700;padding-bottom:8px;}
-  .line.ai{font-size:22px;color:rgba(0,0,0,.86);}
-  .ai-tag{
-    flex:0 0 auto;align-self:center;
-    background:var(--rule-strong);border:1px solid rgba(0,0,0,.22);
-    font-family:var(--serif);font-size:9px;letter-spacing:.2em;
-    padding:.32em .55em .26em;
-  }
-  .line.reply{display:none;font-size:21px;}
-  .line.thought:focus-within + .line.reply{display:flex;}
-
-  .line.option:hover{background:rgba(236,216,122,.18);}
-  .line.option:has(.tick:checked){background:rgba(230,204,79,.3);}
-  .option label{display:flex;align-items:baseline;gap:1.1ch;width:100%;cursor:pointer;}
-  .option .leader{flex:1;margin:0 .8ch;border-bottom:1px dotted rgba(0,0,0,.35);transform:translateY(-.48em);}
-  .tick{
-    appearance:none;-webkit-appearance:none;
-    width:15px;height:15px;flex:0 0 auto;margin:0;
-    border:1px solid var(--ink);background:var(--paper);
-    transform:translateY(-2px);cursor:pointer;
-  }
-  .tick[type="radio"]{border-radius:50%;}
-  .tick:checked{background:var(--rule-strong);}
-  .tick:focus-visible{outline:2px solid var(--rule-strong);outline-offset:2px;}
-
-  .line.thought{padding-left:2ch;}
-  .thought-input{
-    flex:1;width:100%;border:0;outline:0;background:transparent;
-    font-family:var(--hand);font-size:24px;color:var(--ink);
-  }
-  .thought-input::placeholder{color:rgba(0,0,0,.3);}
-
-  .pager{
-    display:flex;align-items:center;justify-content:space-between;gap:2ch;
-    margin-top:3.4ch;padding-top:1.8ch;border-top:1px solid var(--ink);
-    font-size:13px;letter-spacing:.12em;
-  }
-  .pager a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule-strong);padding-bottom:2px;}
-  .pager a:hover{background:var(--rule);}
-  .pager .off{color:rgba(0,0,0,.22);}
-  .pager .count{font-variant-numeric:tabular-nums;letter-spacing:.22em;color:rgba(0,0,0,.45);}
+  .sheet{display:none}
+  .sheet:target{display:contents}
+  .sheet:first-of-type{display:contents}
+  body:has(.sheet:target:not(:first-of-type)) .sheet:first-of-type{display:none}
+  .js .sheet,.js .sheet:target,.js .sheet:first-of-type{display:none}
+  .js .sheet.is-active{display:contents}
+  body:not(.js):not(:has(.sheet:target)) .tree a[href="#q1"],
+  body:not(.js):has(#q1:target) .tree a[href="#q1"],
+  body:not(.js):has(#q2:target) .tree a[href="#q2"],
+  body:not(.js):has(#q3:target) .tree a[href="#q3"],
+  body:not(.js):has(#q4:target) .tree a[href="#q4"],
+  body:not(.js):has(#q5:target) .tree a[href="#q5"],
+  body:not(.js):has(#q6:target) .tree a[href="#q6"],
+  body:not(.js):has(#q7:target) .tree a[href="#q7"],
+  body:not(.js):has(#q8:target) .tree a[href="#q8"],
+  body:not(.js):has(#q9:target) .tree a[href="#q9"],
+  body:not(.js):has(#q10:target) .tree a[href="#q10"],
+  body:not(.js):has(#done:target) .tree a[href="#done"]
+  {background:var(--rule)}
+  .js .tree a.is-current{background:var(--rule)}
 </style>
 </head>
 <body>
-
-<input type="checkbox" id="rail" class="rail-toggle">
+<input type="checkbox" id="side-toggle" class="side-toggle">
 <div class="app">
-
-  <aside class="rail">
-    <div class="brand">
+  <aside class="side">
+    <header class="side-head">
       <span class="brand-mark">问</span>
       <span class="brand-text"><b>SURVEY</b><span>问卷 · 纸面版</span></span>
-    </div>
-    <div class="tree-wrap">
-      <p class="tree-title">题目目录 · 10</p>
+    </header>
+    <div class="side-body">
+      <p class="side-label">题目类型</p>
       <ul class="tree">
-        <li><a href="#q1"><span class="br">├─</span><span class="num">01</span><span class="tp">打分</span><span class="nm">整体表现</span></a></li>
-        <li><a href="#q2"><span class="br">├─</span><span class="num">02</span><span class="tp">单选</span><span class="nm">使用时段</span></a></li>
-        <li><a href="#q3"><span class="br">├─</span><span class="num">03</span><span class="tp">多选</span><span class="nm">使用功能</span></a></li>
-        <li><a href="#q4"><span class="br">├─</span><span class="num">04</span><span class="tp">单选</span><span class="nm">推荐意愿</span></a></li>
-        <li><a href="#q5"><span class="br">├─</span><span class="num">05</span><span class="tp">填空</span><span class="nm">改进建议</span></a></li>
-        <li><a href="#q6"><span class="br">├─</span><span class="num">06</span><span class="tp">打分</span><span class="nm">易用性</span></a></li>
-        <li><a href="#q7"><span class="br">├─</span><span class="num">07</span><span class="tp">单选</span><span class="nm">岗位角色</span></a></li>
-        <li><a href="#q8"><span class="br">├─</span><span class="num">08</span><span class="tp">多选</span><span class="nm">新功能</span></a></li>
-        <li><a href="#q9"><span class="br">├─</span><span class="num">09</span><span class="tp">打分</span><span class="nm">响应速度</span></a></li>
-        <li><a href="#q10"><span class="br">└─</span><span class="num">10</span><span class="tp">填空</span><span class="nm">其他建议</span></a></li>
+        <li class="newtype"><a href="#q1"><span class="br">├─</span><span class="num">1</span><span class="tp">打分</span><span class="nm">整体表现</span></a></li>
+        <li class="newtype"><a href="#q2"><span class="br">├─</span><span class="num">2</span><span class="tp">单选</span><span class="nm">使用时段</span></a></li>
+        <li class="newtype"><a href="#q3"><span class="br">├─</span><span class="num">3</span><span class="tp">多选</span><span class="nm">使用功能</span></a></li>
+        <li class="newtype"><a href="#q4"><span class="br">├─</span><span class="num">4</span><span class="tp">单选</span><span class="nm">推荐意愿</span></a></li>
+        <li class="newtype"><a href="#q5"><span class="br">├─</span><span class="num">5</span><span class="tp">填空</span><span class="nm">改进建议</span></a></li>
+        <li class="newtype"><a href="#q6"><span class="br">├─</span><span class="num">6</span><span class="tp">打分</span><span class="nm">易用性</span></a></li>
+        <li class="newtype"><a href="#q7"><span class="br">├─</span><span class="num">7</span><span class="tp">单选</span><span class="nm">岗位角色</span></a></li>
+        <li class="newtype"><a href="#q8"><span class="br">├─</span><span class="num">8</span><span class="tp">多选</span><span class="nm">新功能</span></a></li>
+        <li class="newtype"><a href="#q9"><span class="br">├─</span><span class="num">9</span><span class="tp">打分</span><span class="nm">响应速度</span></a></li>
+        <li class="newtype"><a href="#q10"><span class="br">└─</span><span class="num">10</span><span class="tp">填空</span><span class="nm">其他建议</span></a></li>
+      </ul>
+      <ul class="tree tree-end">
+        <li><a href="#done"><span class="br">└─</span><span class="num">END</span><span class="nm">完成</span></a></li>
       </ul>
     </div>
-    <div class="rail-foot">一题一页 · 点击翻页</div>
   </aside>
-
+  <div class="rail">
+    <label class="rail-btn" for="side-toggle" title="展开 / 收起侧边栏" aria-label="展开或收起侧边栏">≡</label>
+  </div>
   <main class="stage">
-    <header class="masthead">
-      <h1>产品体验调查</h1>
-      <span class="meta">github.com/18103735510/java_project_0</span>
-    </header>
-
-    <div class="sheets">
-
-      <!-- Q1 -->
-      <section class="sheet" id="q1">
-        <div class="q-head"><span class="q-no">Q1</span><span class="q-type">打分题</span><span>1 – 5 分</span></div>
-        <div class="line q-title">我对本系统的整体表现感到满意</div>
-        <div class="line blank"></div>
-        <div class="line ai"><span class="ai-tag">AI</span><span>1 分最低、5 分最高，凭第一感觉选就好。</span></div>
-        <div class="line blank"></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q1"><span>1 分 · 很不满意</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q1"><span>2 分 · 不太满意</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q1"><span>3 分 · 一般</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q1"><span>4 分 · 比较满意</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q1"><span>5 分 · 非常满意</span><span class="leader"></span></label></div>
-        <div class="line thought"><input class="thought-input" type="text" placeholder="✎ 请输入你的想法..."></div>
-        <div class="line ai reply"><span class="ai-tag">AI</span><span>也可以不勾选项，直接写下你的想法。</span></div>
-        <nav class="pager">
-          <span class="off">← 上一题</span>
-          <span class="count">01 / 10</span>
-          <a href="#q2">下一题 →</a>
-        </nav>
-      </section>
-
-      <!-- Q2 -->
-      <section class="sheet" id="q2">
-        <div class="q-head"><span class="q-no">Q2</span><span class="q-type">单选题</span><span>四选一</span></div>
-        <div class="line q-title">我最常使用系统的时段</div>
-        <div class="line blank"></div>
-        <div class="line ai"><span class="ai-tag">AI</span><span>回想最近一周，哪个时段打开它最多就选哪个。</span></div>
-        <div class="line blank"></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q2"><span>上午 09:00 – 12:00</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q2"><span>下午 12:00 – 18:00</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q2"><span>晚上 18:00 – 23:00</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q2"><span>时间不固定</span><span class="leader"></span></label></div>
-        <div class="line thought"><input class="thought-input" type="text" placeholder="✎ 请输入你的想法..."></div>
-        <div class="line ai reply"><span class="ai-tag">AI</span><span>如果时间很分散，就选「时间不固定」。</span></div>
-        <nav class="pager">
-          <a href="#q1">← 上一题</a>
-          <span class="count">02 / 10</span>
-          <a href="#q3">下一题 →</a>
-        </nav>
-      </section>
-
-      <!-- Q3 -->
-      <section class="sheet" id="q3">
-        <div class="q-head"><span class="q-no">Q3</span><span class="q-type">多选题</span><span>可多选</span></div>
-        <div class="line q-title">我使用过下面哪些功能</div>
-        <div class="line blank"></div>
-        <div class="line ai"><span class="ai-tag">AI</span><span>可以多选；用过几个就点几个。</span></div>
-        <div class="line blank"></div>
-        <div class="line option"><label><input class="tick" type="checkbox" name="q3"><span>问卷创建</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="checkbox" name="q3"><span>题目管理</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="checkbox" name="q3"><span>在线填写</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="checkbox" name="q3"><span>统计汇总</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="checkbox" name="q3"><span>结果导出</span><span class="leader"></span></label></div>
-        <div class="line thought"><input class="thought-input" type="text" placeholder="✎ 请输入你的想法..."></div>
-        <div class="line ai reply"><span class="ai-tag">AI</span><span>多选题，勾几个都可以。</span></div>
-        <nav class="pager">
-          <a href="#q2">← 上一题</a>
-          <span class="count">03 / 10</span>
-          <a href="#q4">下一题 →</a>
-        </nav>
-      </section>
-
-      <!-- Q4 -->
-      <section class="sheet" id="q4">
-        <div class="q-head"><span class="q-no">Q4</span><span class="q-type">单选题</span><span>四选一</span></div>
-        <div class="line q-title">我愿意把它推荐给同事</div>
-        <div class="line blank"></div>
-        <div class="line ai"><span class="ai-tag">AI</span><span>同事明天要做问卷，你会顺口推荐它吗？</span></div>
-        <div class="line blank"></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q4"><span>非常愿意</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q4"><span>比较愿意</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q4"><span>一般</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q4"><span>不太愿意</span><span class="leader"></span></label></div>
-        <div class="line thought"><input class="thought-input" type="text" placeholder="✎ 请输入你的想法..."></div>
-        <div class="line ai reply"><span class="ai-tag">AI</span><span>选完可以再补一句理由。</span></div>
-        <nav class="pager">
-          <a href="#q3">← 上一题</a>
-          <span class="count">04 / 10</span>
-          <a href="#q5">下一题 →</a>
-        </nav>
-      </section>
-
-      <!-- Q5 -->
-      <section class="sheet" id="q5">
-        <div class="q-head"><span class="q-no">Q5</span><span class="q-type">填空题</span><span>一两句就好</span></div>
-        <div class="line q-title">我认为最需要改进的地方是</div>
-        <div class="line blank"></div>
-        <div class="line ai"><span class="ai-tag">AI</span><span>一句话也可以，直接写在格子上。</span></div>
-        <div class="line blank"></div>
-        <div class="line thought"><input class="thought-input" type="text" placeholder="✎ 请输入你的想法..."></div>
-        <div class="line ai reply"><span class="ai-tag">AI</span><span>想到哪儿写到哪儿，不用组织语言。</span></div>
-        <nav class="pager">
-          <a href="#q4">← 上一题</a>
-          <span class="count">05 / 10</span>
-          <a href="#q6">下一题 →</a>
-        </nav>
-      </section>
-
-      <!-- Q6 -->
-      <section class="sheet" id="q6">
-        <div class="q-head"><span class="q-no">Q6</span><span class="q-type">打分题</span><span>1 – 10 分</span></div>
-        <div class="line q-title">系统易用性评分（1 分最低，10 分最高）</div>
-        <div class="line blank"></div>
-        <div class="line ai"><span class="ai-tag">AI</span><span>1 到 10 分，10 分最好用；直接写下分数。</span></div>
-        <div class="line blank"></div>
-        <div class="line ai"><span class="ai-tag">AI</span><span>选项超过五个，这一题就写在纸上吧。</span></div>
-        <div class="line thought"><input class="thought-input" type="text" placeholder="✎ 请输入你的分数..."></div>
-        <div class="line ai reply"><span class="ai-tag">AI</span><span>小数也可以，比如 7.5。</span></div>
-        <nav class="pager">
-          <a href="#q5">← 上一题</a>
-          <span class="count">06 / 10</span>
-          <a href="#q7">下一题 →</a>
-        </nav>
-      </section>
-
-      <!-- Q7 -->
-      <section class="sheet" id="q7">
-        <div class="q-head"><span class="q-no">Q7</span><span class="q-type">单选题</span><span>四选一</span></div>
-        <div class="line q-title">我的岗位角色</div>
-        <div class="line blank"></div>
-        <div class="line ai"><span class="ai-tag">AI</span><span>选最接近你日常工作的一项。</span></div>
-        <div class="line blank"></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q7"><span>产品 / 设计</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q7"><span>研发 / 测试</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q7"><span>运营 / 市场</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q7"><span>其他</span><span class="leader"></span></label></div>
-        <div class="line thought"><input class="thought-input" type="text" placeholder="✎ 请输入你的想法..."></div>
-        <div class="line ai reply"><span class="ai-tag">AI</span><span>选「其他」的话，可以在这一行补一句。</span></div>
-        <nav class="pager">
-          <a href="#q6">← 上一题</a>
-          <span class="count">07 / 10</span>
-          <a href="#q8">下一题 →</a>
-        </nav>
-      </section>
-
-      <!-- Q8 -->
-      <section class="sheet" id="q8">
-        <div class="q-head"><span class="q-no">Q8</span><span class="q-type">多选题</span><span>可多选</span></div>
-        <div class="line q-title">希望优先增加的功能</div>
-        <div class="line blank"></div>
-        <div class="line ai"><span class="ai-tag">AI</span><span>可以多选，挑你最想要的几个。</span></div>
-        <div class="line blank"></div>
-        <div class="line option"><label><input class="tick" type="checkbox" name="q8"><span>图表可视化</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="checkbox" name="q8"><span>问卷模板库</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="checkbox" name="q8"><span>权限与协作</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="checkbox" name="q8"><span>导出 Word / PDF</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="checkbox" name="q8"><span>移动端适配</span><span class="leader"></span></label></div>
-        <div class="line thought"><input class="thought-input" type="text" placeholder="✎ 请输入你的想法..."></div>
-        <div class="line ai reply"><span class="ai-tag">AI</span><span>最多挑三个，免得什么都想要。</span></div>
-        <nav class="pager">
-          <a href="#q7">← 上一题</a>
-          <span class="count">08 / 10</span>
-          <a href="#q9">下一题 →</a>
-        </nav>
-      </section>
-
-      <!-- Q9 -->
-      <section class="sheet" id="q9">
-        <div class="q-head"><span class="q-no">Q9</span><span class="q-type">打分题</span><span>1 – 5 分</span></div>
-        <div class="line q-title">系统响应速度令我满意</div>
-        <div class="line blank"></div>
-        <div class="line ai"><span class="ai-tag">AI</span><span>按最近的使用体验，给速度打个分。</span></div>
-        <div class="line blank"></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q9"><span>1 分 · 很慢</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q9"><span>2 分 · 有点卡</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q9"><span>3 分 · 一般</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q9"><span>4 分 · 挺快</span><span class="leader"></span></label></div>
-        <div class="line option"><label><input class="tick" type="radio" name="q9"><span>5 分 · 很快</span><span class="leader"></span></label></div>
-        <div class="line thought"><input class="thought-input" type="text" placeholder="✎ 请输入你的想法..."></div>
-        <div class="line ai reply"><span class="ai-tag">AI</span><span>卡顿的话，写在下面这行也行。</span></div>
-        <nav class="pager">
-          <a href="#q8">← 上一题</a>
-          <span class="count">09 / 10</span>
-          <a href="#q10">下一题 →</a>
-        </nav>
-      </section>
-
-      <!-- Q10 -->
-      <section class="sheet" id="q10">
-        <div class="q-head"><span class="q-no">Q10</span><span class="q-type">填空题</span><span>最后一页</span></div>
-        <div class="line q-title">其他建议</div>
-        <div class="line blank"></div>
-        <div class="line ai"><span class="ai-tag">AI</span><span>最后一页了，还有什么想说的都写下来。</span></div>
-        <div class="line blank"></div>
-        <div class="line thought"><input class="thought-input" type="text" placeholder="✎ 请输入你的想法..."></div>
-        <div class="line ai reply"><span class="ai-tag">AI</span><span>写完就可以合上这本纸了。</span></div>
-        <nav class="pager">
-          <a href="#q9">← 上一题</a>
-          <span class="count">10 / 10</span>
-          <a href="#done">完成 →</a>
-        </nav>
-      </section>
-
-      <!-- END -->
-      <section class="sheet" id="done">
-        <div class="q-head"><span class="q-no">END</span><span class="q-type">十道题</span></div>
-        <div class="line q-title">十道题都写完了。</div>
-        <div class="line blank"></div>
-        <div class="line ai"><span class="ai-tag">AI</span><span>想改哪一页，左边目录点回去就好。</span></div>
-        <div class="line blank"></div>
-        <div class="line ai"><span class="ai-tag">AI</span><span>谢谢你的时间。</span></div>
-        <nav class="pager">
-          <a href="#q10">← 最后一题</a>
-          <span class="count">10 / 10</span>
-          <a href="#q1">↺ 从第一题再看</a>
-        </nav>
-      </section>
-
+    <header class="masthead"><h1>产品体验调查</h1></header>
+    <div class="desk">
+      <a class="turn prev off" draggable="false" aria-label="上一题（没有更多了）" aria-hidden="true"><span class="turn-mark">&lt;</span></a>
+      <div class="paper">
+        <div class="page">
+        <section class="sheet" id="q1" data-type="scale" data-title="我对本系统的整体表现感到满意">
+          <p class="line q"><span class="q-text"><span class="q-no">Q1:</span>我对本系统的整体表现感到满意</span><span class="leader"></span></p>
+          <p class="line blank after-q"></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">1 分 · 很不满意</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q1"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">2 分 · 不太满意</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q1"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">3 分 · 一般</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q1"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">4 分 · 比较满意</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q1"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">5 分 · 非常满意</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q1"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line ai explain"><span class="ai-text">1 分最低、5 分最高，凭第一感觉选就好。</span><span class="leader"></span></p>
+          <p class="line thought"><span class="you-tag">你：</span><input class="thought-input" type="text" placeholder="..."></p>
+          <p class="line ai reply"><span class="ai-text">也可以不勾选项，直接写下你的想法。</span><span class="leader"></span></p>
+        </section>
+        <section class="sheet" id="q2" data-type="single" data-title="我最常使用系统的时段">
+          <p class="line q"><span class="q-text"><span class="q-no">Q2:</span>我最常使用系统的时段</span><span class="leader"></span></p>
+          <p class="line blank after-q"></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">上午 09:00 – 12:00</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q2"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">下午 12:00 – 18:00</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q2"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">晚上 18:00 – 23:00</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q2"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">时间不固定</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q2"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line ai explain"><span class="ai-text">回想最近一周，哪个时段打开它最多就选哪个。</span><span class="leader"></span></p>
+          <p class="line thought"><span class="you-tag">你：</span><input class="thought-input" type="text" placeholder="..."></p>
+          <p class="line ai reply"><span class="ai-text">如果时间很分散，就选「时间不固定」。</span><span class="leader"></span></p>
+        </section>
+        <section class="sheet" id="q3" data-type="multi" data-title="我使用过下面哪些功能">
+          <p class="line q"><span class="q-text"><span class="q-no">Q3:</span>我使用过下面哪些功能</span><span class="leader"></span></p>
+          <p class="line blank after-q"></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">问卷创建</span><span class="leader"></span><span class="tick-box"><input class="tick" type="checkbox" name="q3"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">题目管理</span><span class="leader"></span><span class="tick-box"><input class="tick" type="checkbox" name="q3"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">在线填写</span><span class="leader"></span><span class="tick-box"><input class="tick" type="checkbox" name="q3"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">统计汇总</span><span class="leader"></span><span class="tick-box"><input class="tick" type="checkbox" name="q3"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">结果导出</span><span class="leader"></span><span class="tick-box"><input class="tick" type="checkbox" name="q3"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line ai explain"><span class="ai-text">可以多选；用过几个就点几个。</span><span class="leader"></span></p>
+          <p class="line thought"><span class="you-tag">你：</span><input class="thought-input" type="text" placeholder="..."></p>
+          <p class="line ai reply"><span class="ai-text">多选题，勾几个都可以。</span><span class="leader"></span></p>
+        </section>
+        <section class="sheet" id="q4" data-type="single" data-title="我愿意把它推荐给同事">
+          <p class="line q"><span class="q-text"><span class="q-no">Q4:</span>我愿意把它推荐给同事</span><span class="leader"></span></p>
+          <p class="line blank after-q"></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">非常愿意</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q4"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">比较愿意</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q4"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">一般</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q4"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">不太愿意</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q4"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line ai explain"><span class="ai-text">同事明天要做问卷，你会顺口推荐它吗？</span><span class="leader"></span></p>
+          <p class="line thought"><span class="you-tag">你：</span><input class="thought-input" type="text" placeholder="..."></p>
+          <p class="line ai reply"><span class="ai-text">选完可以再补一句理由。</span><span class="leader"></span></p>
+        </section>
+        <section class="sheet" id="q5" data-type="text" data-title="我认为最需要改进的地方是">
+          <p class="line q"><span class="q-text"><span class="q-no">Q5:</span>我认为最需要改进的地方是</span><span class="leader"></span></p>
+          <p class="line blank after-q"></p>
+          <p class="line ai explain"><span class="ai-text">一句话也可以，直接写在格子上。</span><span class="leader"></span></p>
+          <p class="line thought"><span class="you-tag">你：</span><input class="thought-input" type="text" placeholder="..."></p>
+          <p class="line ai reply"><span class="ai-text">想到哪儿写到哪儿，不用组织语言。</span><span class="leader"></span></p>
+        </section>
+        <section class="sheet" id="q6" data-type="scale" data-title="系统易用性评分（1 分最低，10 分最高）">
+          <p class="line q"><span class="q-text"><span class="q-no">Q6:</span>系统易用性评分（1 分最低，10 分最高）</span><span class="leader"></span></p>
+          <p class="line blank after-q"></p>
+          <p class="line ai explain"><span class="ai-text">1 到 10 分，10 分最好用；直接写下分数。</span><span class="leader"></span></p>
+          <p class="line ai explain"><span class="ai-text">选项超过五个，这一题就写在纸上吧。</span><span class="leader"></span></p>
+          <p class="line thought"><span class="you-tag">你：</span><input class="thought-input" type="text" placeholder="..."></p>
+          <p class="line ai reply"><span class="ai-text">小数也可以，比如 7.5。</span><span class="leader"></span></p>
+        </section>
+        <section class="sheet" id="q7" data-type="single" data-title="我的岗位角色">
+          <p class="line q"><span class="q-text"><span class="q-no">Q7:</span>我的岗位角色</span><span class="leader"></span></p>
+          <p class="line blank after-q"></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">产品 / 设计</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q7"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">研发 / 测试</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q7"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">运营 / 市场</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q7"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">其他</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q7"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line ai explain"><span class="ai-text">选最接近你日常工作的一项。</span><span class="leader"></span></p>
+          <p class="line thought"><span class="you-tag">你：</span><input class="thought-input" type="text" placeholder="..."></p>
+          <p class="line ai reply"><span class="ai-text">选「其他」的话，可以在这一行补一句。</span><span class="leader"></span></p>
+        </section>
+        <section class="sheet" id="q8" data-type="multi" data-title="希望优先增加的功能">
+          <p class="line q"><span class="q-text"><span class="q-no">Q8:</span>希望优先增加的功能</span><span class="leader"></span></p>
+          <p class="line blank after-q"></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">图表可视化</span><span class="leader"></span><span class="tick-box"><input class="tick" type="checkbox" name="q8"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">问卷模板库</span><span class="leader"></span><span class="tick-box"><input class="tick" type="checkbox" name="q8"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">权限与协作</span><span class="leader"></span><span class="tick-box"><input class="tick" type="checkbox" name="q8"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">导出 Word / PDF</span><span class="leader"></span><span class="tick-box"><input class="tick" type="checkbox" name="q8"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">移动端适配</span><span class="leader"></span><span class="tick-box"><input class="tick" type="checkbox" name="q8"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line ai explain"><span class="ai-text">可以多选，挑你最想要的几个。</span><span class="leader"></span></p>
+          <p class="line thought"><span class="you-tag">你：</span><input class="thought-input" type="text" placeholder="..."></p>
+          <p class="line ai reply"><span class="ai-text">最多挑三个，免得什么都想要。</span><span class="leader"></span></p>
+        </section>
+        <section class="sheet" id="q9" data-type="scale" data-title="系统响应速度令我满意">
+          <p class="line q"><span class="q-text"><span class="q-no">Q9:</span>系统响应速度令我满意</span><span class="leader"></span></p>
+          <p class="line blank after-q"></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">1 分 · 很慢</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q9"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">2 分 · 有点卡</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q9"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">3 分 · 一般</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q9"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">4 分 · 挺快</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q9"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line option"><label><span class="gap"></span><span class="opt">5 分 · 很快</span><span class="leader"></span><span class="tick-box"><input class="tick" type="radio" name="q9"><svg class="tick-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.2C6.2 15.6 8 18 9.4 19.6 12.6 14.6 16.4 9.4 20.4 4.6"/></svg></span></label></p>
+          <p class="line ai explain"><span class="ai-text">按最近的使用体验，给速度打个分。</span><span class="leader"></span></p>
+          <p class="line thought"><span class="you-tag">你：</span><input class="thought-input" type="text" placeholder="..."></p>
+          <p class="line ai reply"><span class="ai-text">卡顿的话，写在下面这行也行。</span><span class="leader"></span></p>
+        </section>
+        <section class="sheet" id="q10" data-type="text" data-title="其他建议">
+          <p class="line q"><span class="q-text"><span class="q-no">Q10:</span>其他建议</span><span class="leader"></span></p>
+          <p class="line blank after-q"></p>
+          <p class="line ai explain"><span class="ai-text">最后一页了，还有什么想说的都写下来。</span><span class="leader"></span></p>
+          <p class="line thought"><span class="you-tag">你：</span><input class="thought-input" type="text" placeholder="..."></p>
+          <p class="line ai reply"><span class="ai-text">写完就可以合上这本纸了。</span><span class="leader"></span></p>
+        </section>
+        <section class="sheet" id="done">
+          <p class="line q"><span class="q-text"><span class="q-no">END:</span>十道题都写完了。</span><span class="leader"></span></p>
+          <p class="line blank after-q"></p>
+          <p class="line ai explain"><span class="ai-text">想改哪一页，左边目录点回去就好。</span><span class="leader"></span></p>
+          <p class="line ai explain"><span class="ai-text">谢谢你的时间。</span><span class="leader"></span></p>
+        </section>
+        </div>
+      </div>
+      <a class="turn next" href="#q2" draggable="false" aria-label="下一题"><span class="turn-mark">&gt;</span></a>
     </div>
   </main>
-
-  <label class="rail-handle" for="rail" title="收起 / 展开目录" aria-label="收起或展开题目目录">≡</label>
+  <aside class="notes" aria-label="标注信息"></aside>
 </div>
-
+<script>
+(function () {
+  /* 翻页：上一题 / 下一题 / 目录点题，整张纸向左移走、新纸从右侧进来 */
+  var order = ["q1","q2","q3","q4","q5","q6","q7","q8","q9","q10","done"];
+  var sheets = document.querySelectorAll(".sheet");
+  var treeLinks = document.querySelectorAll(".side .tree a");
+  document.body.classList.add("js");
+  var page = document.querySelector(".page");
+  var prev = document.querySelector(".turn.prev");
+  var next = document.querySelector(".turn.next");
+  var busy = false;
+  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function at(id) { return order.indexOf(id); }
+  function show(id) {
+    Array.prototype.forEach.call(sheets, function (sheet) { sheet.classList.toggle("is-active", sheet.id === id); });
+    Array.prototype.forEach.call(treeLinks, function (link) { link.classList.toggle("is-current", link.getAttribute("href") === "#" + id); });
+    setHash(id);
+    syncTurns();
+    aiNudge(id);
+  }
+  function setHash(id) {
+    if (window.history && window.history.pushState) { window.history.pushState(null, "", "#" + id); }
+    else { location.hash = id; }
+  }
+  function currentId() {
+    var h = (location.hash || "").replace(/^#/, "");
+    return at(h) >= 0 ? h : order[0];
+  }
+  function setTurn(el, id, label) {
+    if (!el) { return; }
+    if (id) {
+      el.classList.remove("off");
+      el.setAttribute("href", "#" + id);
+      el.setAttribute("aria-label", label);
+      el.removeAttribute("aria-hidden");
+    } else {
+      el.classList.add("off");
+      el.removeAttribute("href");
+      el.setAttribute("aria-label", label + "（没有更多了）");
+      el.setAttribute("aria-hidden", "true");
+    }
+  }
+  function syncTurns() {
+    var i = at(currentId());
+    setTurn(prev, i > 0 ? order[i - 1] : null, "上一题");
+    setTurn(next, i < order.length - 1 ? order[i + 1] : null, "下一题");
+  }
+  function turnTo(id) {
+    if (busy || !page || at(id) < 0 || id === currentId()) { return; }
+    if (calm || !page.animate) { show(id); return; }
+    var dir = at(id) > at(currentId()) ? 1 : -1;
+    busy = true;
+    page.animate(
+      [{ transform: "translateX(0)", opacity: 1 }, { transform: "translateX(" + (-dir * 55) + "%)", opacity: 0 }],
+      { duration: 260, easing: "cubic-bezier(.4,0,1,1)" }
+    ).finished.then(function () {
+      show(id);
+      return page.animate(
+        [{ transform: "translateX(" + (dir * 55) + "%)", opacity: 0 }, { transform: "translateX(0)", opacity: 1 }],
+        { duration: 320, easing: "cubic-bezier(0,0,.2,1)" }
+      ).finished;
+    }).then(function () {
+      busy = false;
+    }).catch(function () {
+      busy = false;
+    });
+  }
+  document.addEventListener("click", function (event) {
+    if (event.target.closest && event.target.closest("[contenteditable=\"true\"]")) { return; }
+    var link = event.target.closest ? event.target.closest("a[href^=\"#\"]") : null;
+    if (!link) { return; }
+    var id = link.getAttribute("href").slice(1);
+    if (at(id) < 0) { return; }
+    event.preventDefault();
+    turnTo(id);
+  });
+  window.addEventListener("hashchange", function () { show(currentId()); });
+  window.addEventListener("popstate", function () { show(currentId()); });
+  /* AI：接服务端 /api/ai/chat（DeepSeek），回复逐字写出 */
+  var aiCache = {};
+  var typing = null;
+  function qMeta(id) {
+    var sheet = document.getElementById(id);
+    if (!sheet) { return null; }
+    var opts = [];
+    Array.prototype.forEach.call(sheet.querySelectorAll(".opt"), function (el) { opts.push(el.textContent.trim()); });
+    return { id: id, type: sheet.getAttribute("data-type") || "", title: sheet.getAttribute("data-title") || "", options: opts };
+  }
+  function aiRequest(payload) {
+    return fetch("/api/ai/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+      body: JSON.stringify(payload)
+    }).then(function (res) { return res.json(); }).then(function (body) {
+      if (!body || !body.ok || !body.data) { throw new Error((body && body.error) || "AI 未就绪"); }
+      return body.data.text;
+    });
+  }
+  function stopTyping() {
+    if (!typing) { return; }
+    clearInterval(typing.timer);
+    if (typing.caret && typing.caret.parentNode) { typing.caret.remove(); }
+    typing = null;
+  }
+  function typeWrite(el, text, onDone) {
+    stopTyping();
+    var value = text == null ? "" : String(text);
+    el.textContent = "";
+    var caret = document.createElement("span");
+    caret.className = "ai-caret";
+    el.appendChild(caret);
+    var i = 0;
+    var timer = setInterval(function () {
+      if (i >= value.length) {
+        clearInterval(timer);
+        caret.remove();
+        typing = null;
+        if (onDone) { onDone(); }
+        return;
+      }
+      caret.insertAdjacentText("beforebegin", value.charAt(i));
+      i += 1;
+      var owner = el.closest ? el.closest(".line") : null;
+      if (owner) { fitRow(owner); }
+    }, 32);
+    typing = { timer: timer, caret: caret };
+  }
+  function aiNudge(id) {
+    var meta = qMeta(id);
+    if (!meta || !meta.title) { return; }
+    var sheet = document.getElementById(id);
+    var line = sheet ? sheet.querySelector(".line.ai.explain .ai-text") : null;
+    if (!line) { return; }
+    if (!line.getAttribute("data-fallback")) { line.setAttribute("data-fallback", line.textContent.trim()); }
+    var fallback = line.getAttribute("data-fallback");
+    if (aiCache[id]) { typeWrite(line, aiCache[id]); return; }
+    typeWrite(line, "……");
+    aiRequest({ mode: "explain", type: meta.type, title: meta.title, options: meta.options })
+      .then(function (text) { aiCache[id] = text; typeWrite(line, text); })
+      .catch(function () { typeWrite(line, fallback); });
+  }
+  function appendLine(sheet, text) {
+    var row = document.createElement("p");
+    row.className = "line ai reply on";
+    var span = document.createElement("span");
+    span.className = "ai-text";
+    span.textContent = text || "";
+    row.appendChild(span);
+    var leader = document.createElement("span");
+    leader.className = "leader";
+    row.appendChild(leader);
+    sheet.appendChild(row);
+    fitRow(row);
+    if (fitter) { fitter.observe(span); }
+    return { row: row, span: span };
+  }
+  function countVisualLines(el) {
+    try {
+      var range = document.createRange();
+      range.selectNodeContents(el);
+      var rects = range.getClientRects();
+      var tops = [];
+      for (var k = 0; k < rects.length; k += 1) {
+        if (rects[k].width < 8) { continue; }
+        var top = Math.round(rects[k].top);
+        if (tops.indexOf(top) < 0) { tops.push(top); }
+      }
+      if (tops.length > 0) { return tops.length; }
+    } catch (error) {
+      /* 老浏览器不支持 Range.getClientRects 时走下面的兜底 */
+    }
+    var style = window.getComputedStyle(el);
+    var lineHeight = parseFloat(style.lineHeight);
+    if (!lineHeight || isNaN(lineHeight)) { lineHeight = (parseFloat(style.fontSize) || 16) * 1.3; }
+    return Math.max(1, Math.round(el.getBoundingClientRect().height / lineHeight));
+  }
+  function fitRow(row) {
+    if (!row) { return; }
+    var text = row.querySelector(".ai-text");
+    if (!text) { return; }
+    var wanted = "span " + countVisualLines(text);
+    if (row.getAttribute("data-span") !== wanted) {
+      row.setAttribute("data-span", wanted);
+      row.style.gridRow = wanted;
+    }
+  }
+  function fitSheet(sheet) {
+    if (!sheet) { return; }
+    Array.prototype.forEach.call(sheet.querySelectorAll(".line"), function (row) {
+      if (row.querySelector(".ai-text")) { fitRow(row); }
+    });
+  }
+  /* 文字一变长就立刻重新占格：打字途中也不会挤在一格里 */
+  var fitter = null;
+  function startFitting() {
+    if (!window.ResizeObserver) { return; }
+    fitter = new ResizeObserver(function (entries) {
+      for (var i = 0; i < entries.length; i += 1) {
+        var target = entries[i].target;
+        var row = target.closest ? target.closest(".line") : null;
+        if (row) { fitRow(row); }
+      }
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".line.ai .ai-text"), function (el) { fitter.observe(el); });
+  }
+  startFitting();
+  function aiAsk(input) {
+    var id = currentId();
+    var meta = qMeta(id);
+    var message = input.value.trim();
+    if (!meta || !message) { return; }
+    var sheet = document.getElementById(id);
+    if (!sheet) { return; }
+    input.value = "";
+    var mine = appendLine(sheet, "你：" + message);
+    fitRow(mine.row);
+    var inputRow = input.parentNode;
+    var pending = appendLine(sheet, "……");
+    if (inputRow && inputRow.parentNode === sheet) { sheet.appendChild(inputRow); }
+    fitSheet(sheet);
+    aiRequest({ mode: "reply", type: meta.type, title: meta.title, message: message })
+      .then(function (text) { typeWrite(pending.span, text, function () { fitRow(pending.row); }); })
+      .catch(function (error) { typeWrite(pending.span, "（" + error.message + "）", function () { fitRow(pending.row); }); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".thought-input"), function (input) {
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") { event.preventDefault(); aiAsk(input); }
+    });
+    /* 不让任何东西被拖进输入框 */
+    ["dragover", "drop"].forEach(function (name) {
+      input.addEventListener(name, function (event) { event.preventDefault(); });
+    });
+  });
+  /* 翻页按钮 / 目录链接不可拖拽 */
+  document.addEventListener("dragstart", function (event) {
+    var target = event.target;
+    if (target && target.closest && target.closest(".turn, .side a, .tree a")) { event.preventDefault(); }
+  });
+  show(currentId());
+  /* 目录项：单击切题，双击才进入编辑；回车提交，Esc 还原 */
+  var items = document.querySelectorAll(".side .nm");
+  Array.prototype.forEach.call(items, function (el) {
+    var original = el.textContent;
+    el.setAttribute("title", "双击可修改文字");
+    el.addEventListener("dblclick", function (event) {
+      event.preventDefault();
+      el.setAttribute("contenteditable", "true");
+      el.focus();
+      var range = document.createRange();
+      range.selectNodeContents(el);
+      var selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+    el.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") { event.preventDefault(); el.blur(); }
+      else if (event.key === "Escape") { el.textContent = original; el.blur(); }
+    });
+    el.addEventListener("blur", function () {
+      el.removeAttribute("contenteditable");
+      original = el.textContent;
+    });
+  });
+  var links = document.querySelectorAll(".side a");
+  Array.prototype.forEach.call(links, function (link) {
+    link.addEventListener("click", function (event) {
+      var editing = event.target.closest ? event.target.closest("[contenteditable=\"true\"]") : null;
+      if (editing) { event.preventDefault(); }
+    });
+  });
+})();
+</script>
 </body>
 </html>

@@ -1,6 +1,8 @@
 package com.example.survey;
 
+import com.example.survey.ai.DeepSeekClient;
 import com.example.survey.api.AdminController;
+import com.example.survey.api.AiController;
 import com.example.survey.api.QuestionnaireController;
 import com.example.survey.api.SubmissionController;
 import com.example.survey.common.ApiException;
@@ -68,6 +70,7 @@ public final class App {
         SubmissionService submissionService = new SubmissionService(questionnaireRepository, submissionRepository);
         StatisticsService statisticsService = new StatisticsService(questionnaireRepository, submissionRepository);
         AdminAuthService adminAuthService = new AdminAuthService(adminUser, adminPass);
+        DeepSeekClient deepSeekClient = DeepSeekClient.fromEnv();
 
         DemoData.seed(questionnaireService, submissionService);
 
@@ -77,6 +80,7 @@ public final class App {
         new QuestionnaireController(questionnaireService).register(router);
         new SubmissionController(submissionService).register(router);
         new AdminController(questionnaireService, statisticsService, adminAuthService).register(router);
+        new AiController(deepSeekClient).register(router);
 
         StaticFiles staticFiles = new StaticFiles(webRoot);
 
@@ -99,6 +103,9 @@ public final class App {
         System.out.println(" 管理端：http://127.0.0.1:" + port + "/admin.html");
         System.out.println(" 管理员：" + adminUser + (customPassword ? "（自定义密码）" : "（默认密码，请尽快修改）"));
         System.out.println(" 前端目录：" + staticFiles.root());
+        System.out.println(" AI 助手：" + (deepSeekClient.enabled()
+                ? "已接入（" + deepSeekClient.model() + "）"
+                : "未配置密钥，界面会回退到静态提示"));
         System.out.println(" 提示：Ctrl + C 结束进程");
         System.out.println("==================================================");
         if (!Files.isDirectory(staticFiles.root())) {

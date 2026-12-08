@@ -2,19 +2,60 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>统计结果</title>
+<link rel="stylesheet" href="/shell.css">
+
 </head>
 <body>
-<h1>统计结果</h1>
-<p>
-<a id="back" href="/admin.html">返回管理后台</a>　
-<a id="format-text" href="#">纯文本</a>　
-<a id="format-json" href="#">JSON</a>　
-<a id="format-csv" href="#">CSV</a>　
-<a id="refresh" href="#">刷新</a>
-</p>
-<hr>
-<pre id="output">加载中……</pre>
+<input type="checkbox" id="side-toggle" class="side-toggle">
+<div class="app">
+  <aside class="side">
+    <header class="side-head">
+      <span class="brand-mark">问</span>
+      <span class="brand-text"><b>SURVEY</b><span>问卷 · 纸面版</span></span>
+    </header>
+    <div class="side-body">
+      <p class="side-label">题目类型</p>
+      <ul class="tree">
+        <li class="newtype"><a href="/fill.html#q1"><span class="br">├─</span><span class="num">1</span><span class="tp">打分</span><span class="nm">整体表现</span></a></li>
+        <li class="newtype"><a href="/fill.html#q2"><span class="br">├─</span><span class="num">2</span><span class="tp">单选</span><span class="nm">使用时段</span></a></li>
+        <li class="newtype"><a href="/fill.html#q3"><span class="br">├─</span><span class="num">3</span><span class="tp">多选</span><span class="nm">使用功能</span></a></li>
+        <li class="newtype"><a href="/fill.html#q4"><span class="br">├─</span><span class="num">4</span><span class="tp">单选</span><span class="nm">推荐意愿</span></a></li>
+        <li class="newtype"><a href="/fill.html#q5"><span class="br">├─</span><span class="num">5</span><span class="tp">填空</span><span class="nm">改进建议</span></a></li>
+        <li class="newtype"><a href="/fill.html#q6"><span class="br">├─</span><span class="num">6</span><span class="tp">打分</span><span class="nm">易用性</span></a></li>
+        <li class="newtype"><a href="/fill.html#q7"><span class="br">├─</span><span class="num">7</span><span class="tp">单选</span><span class="nm">岗位角色</span></a></li>
+        <li class="newtype"><a href="/fill.html#q8"><span class="br">├─</span><span class="num">8</span><span class="tp">多选</span><span class="nm">新功能</span></a></li>
+        <li class="newtype"><a href="/fill.html#q9"><span class="br">├─</span><span class="num">9</span><span class="tp">打分</span><span class="nm">响应速度</span></a></li>
+        <li class="newtype"><a href="/fill.html#q10"><span class="br">└─</span><span class="num">10</span><span class="tp">填空</span><span class="nm">其他建议</span></a></li>
+      </ul>
+      <ul class="tree tree-end">
+        <li><a href="/fill.html#done"><span class="br">└─</span><span class="num">END</span><span class="nm">完成</span></a></li>
+      </ul>
+    </div>
+  </aside>
+  <div class="rail">
+    <label class="rail-btn" for="side-toggle" title="展开 / 收起侧边栏" aria-label="展开或收起侧边栏">≡</label>
+  </div>
+  <main class="stage">
+    <header class="masthead"><h1>统计结果</h1></header>
+    <div class="desk">
+      <div class="paper">
+        <div class="page flow">
+          <p>
+          <a id="back" href="/admin.html">返回管理后台</a>　
+          <a id="format-text" href="#">纯文本</a>　
+          <a id="format-json" href="#">JSON</a>　
+          <a id="format-csv" href="#">CSV</a>　
+          <a id="refresh" href="#">刷新</a>
+          </p>
+          <pre id="output">加载中……</pre>
+        </div>
+      </div>
+    </div>
+  </main>
+  <aside class="notes" aria-label="标注信息"></aside>
+</div>
 <script>
 const params = new URLSearchParams(location.search);
 const questionnaireId = params.get('id');
@@ -45,6 +86,41 @@ document.getElementById('refresh').href = `?id=${questionnaireId}&format=${forma
   } catch (error) {
     outputEl.textContent = '加载失败：' + error.message;
   }
+})();
+</script>
+<script>
+(function () {
+  /* 目录项：单击切题，双击才进入编辑；回车提交，Esc 还原 */
+  var items = document.querySelectorAll(".side .nm");
+  Array.prototype.forEach.call(items, function (el) {
+    var original = el.textContent;
+    el.setAttribute("title", "双击可修改文字");
+    el.addEventListener("dblclick", function (event) {
+      event.preventDefault();
+      el.setAttribute("contenteditable", "true");
+      el.focus();
+      var range = document.createRange();
+      range.selectNodeContents(el);
+      var selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+    el.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") { event.preventDefault(); el.blur(); }
+      else if (event.key === "Escape") { el.textContent = original; el.blur(); }
+    });
+    el.addEventListener("blur", function () {
+      el.removeAttribute("contenteditable");
+      original = el.textContent;
+    });
+  });
+  var links = document.querySelectorAll(".side a");
+  Array.prototype.forEach.call(links, function (link) {
+    link.addEventListener("click", function (event) {
+      var editing = event.target.closest ? event.target.closest("[contenteditable=\"true\"]") : null;
+      if (editing) { event.preventDefault(); }
+    });
+  });
 })();
 </script>
 </body>

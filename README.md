@@ -1,7 +1,7 @@
 # 问卷调查统计系统（纯 Java 实现）
 
 不用 Spring、不用 Tomcat、不引任何第三方 jar：HTTP 服务用 JDK 自带的 `com.sun.net.httpserver`，
-JSON 编解码、路由、统计引擎、报表输出全部手写。前端是四个没有任何样式的原生 HTML 页面（白纸黑字）。
+JSON 编解码、路由、统计引擎、报表输出全部手写。前端是四个原生 HTML 页面，样式集中在 `web/shell.css`（四栏外壳：左目录 / 展开按钮栏 / 信纸主区 / 右侧标注栏）。
 
 **前后台分离**：客户端只能看「收集中」的问卷并填写；创建、修改、发布、结束、看统计全部收在
 `/admin.html` 后台，需要管理员登录（默认 `admin / 123456`）。
@@ -21,8 +21,9 @@ run.cmd 9000       :: 换端口
 - 客户端 <http://127.0.0.1:8080>：封面 → 每页一道题的「纸面」答题页
 - 管理端 <http://127.0.0.1:8080/admin.html>：登录 → 建卷 / 改草稿 / 发布 / 结束 / 看统计
 
-> 客户端已改为**纯 HTML + CSS**（按设计稿重做，不使用 JavaScript）：
-> 题目页用 `:target` 翻页、`:focus-within` 触发 AI 追问、复选框控制目录收起，答卷内容为示例数据。
+> 客户端按设计稿重做成**四栏外壳**，样式集中在 `web/shell.css`，尺寸随视口自适应：
+> 题目页用 `:target` 翻页、`:focus-within` 触发 AI 追问、复选框控制目录收起；目录按问卷顺序列出并标出题型，
+> 单击切题、双击可改目录文字；信纸两侧是上一题 / 下一题，切换时整张纸左移换页。答卷内容为示例数据，
 > 因此当前版本不会把答案提交到接口；接真实数据需要下一步改由 Java 服务端渲染。
 > 之前的 JS 版客户端仍保留在 Git 提交 `b056648` 里。
 
@@ -58,6 +59,23 @@ node tests/admin-page.test.cjs
 
 Java 测试会在空闲端口启动独立子进程，仅关闭自己启动的测试服务，不操作原有 8080 进程；页面逻辑测试只需 Node.js，不给应用引入依赖。
 
+## AI 助手（DeepSeek）
+
+答题页每条题目上方的提示、以及用户输入后的追问，都由服务端代理调用 DeepSeek 生成，
+密钥只留在 Java 进程里，不会下发到浏览器；接口是 `POST /api/ai/chat`。
+
+```bash
+export SURVEY_AI_KEY=你的密钥        # 必填；也认 DEEPSEEK_API_KEY
+export SURVEY_AI_MODEL=deepseek-chat # 可选，默认 deepseek-chat
+export SURVEY_AI_BASE=https://api.deepseek.com  # 可选，兼容其它 OpenAI 风格接口
+java -jar survey.jar --port 8080 --web ./web
+```
+
+- 没配置密钥时接口返回 503，页面自动回退到内置的静态提示，不会白屏。
+- `GET /api/ai/status` 返回 `{"enabled":true,"model":"deepseek-chat"}`，可确认是否接上。
+- 回复在前端逐字写出（打字机效果），AI 与对话文字为灰色斜体。
+- 密钥只经过环境变量，不写进代码、不改 `web/` 下的任何文件。
+
 ## 账号与权限
 
 | 能力 | 客户端（匿名） | 管理端（需登录） |
@@ -87,7 +105,7 @@ survey/
 │   ├── domain/                   领域模型：Questionnaire、Question、Option、Submission、Answer
 │   ├── repository/               仓储接口 + 内存实现
 │   └── common/                   Json、ApiException、Ids、Numbers、TimeFormat
-├── web/                          四个原生 HTML 页面（index / fill / stats / admin）
+├── web/                          四个原生 HTML 页面（index / fill / stats / admin）+ shell.css
 ├── build.ps1 / build.cmd
 └── run.ps1 / run.cmd
 ```
